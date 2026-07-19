@@ -1,43 +1,43 @@
-#!/usr/bin/env python3
-
 class CashRegister:
     def __init__(self, discount=0):
-        # We call the setter by using self.discount instead of self._discount
+        # Handle the property setter securely
         self._discount = 0
         self.discount = discount  
         
+        # Requirement: sets an instance variable total to zero on initialization
         self.total = 0.0
+        # Requirement: sets an instance variable items to empty list on initialization
         self.items = []
         self.previous_transactions = []
 
-    # --- Step 3: Properties ---
     @property
     def discount(self):
-        """Getter for discount."""
         return self._discount
 
     @discount.setter
     def discount(self, value):
-        """Setter for discount with type and boundary validation."""
-        if not isinstance(value, int) or not (0 <= value <= 100):
+        if not isinstance(value, (int, float)) or not (0 <= value <= 100):
             print("Not valid discount")
             return
         self._discount = value
 
-    # --- Step 4: Methods ---
-    def add_item(self, item, price, quantity=1):
-        """Adds an item, updates total, and tracks the transaction."""
+    def add_item(self, title, price, quantity=1):
+        """
+        Accepts a title and a price and increases the total.
+        Also accepts an optional quantity.
+        Doesn't forget about the previous total.
+        """
         item_total = price * quantity
         self.total += item_total
         
-        # Track individual item names in the items array
+        # Requirement: returns an array containing all items including multiples
         for _ in range(quantity):
-            self.items.append(item)
+            self.items.append(title)
             
-        # Log to previous transactions
+        # Log transaction for precise voiding
         transaction = {
             "action": "add",
-            "item": item,
+            "title": title,
             "price": price,
             "quantity": quantity,
             "cost_added": item_total
@@ -45,60 +45,54 @@ class CashRegister:
         self.previous_transactions.append(transaction)
 
     def apply_discount(self):
-        """Applies the current discount percentage to the running total."""
+        """
+        Applies the discount to the total price.
+        Reduces the total.
+        Prints success message with updated total or an error string if no discount.
+        """
         if self._discount == 0:
-            print("Discount is 0%. Total remains unchanged.")
+            # Requirement: prints a string error message that there is no discount to apply
+            print("There is no discount to apply.")
             return
             
         discount_amount = self.total * (self._discount / 100.0)
+        # Requirement: reduces the total
         self.total -= discount_amount
         
-        # Track this action so it can be verified or potentially managed later
         self.previous_transactions.append({
             "action": "discount",
             "amount_saved": discount_amount
         })
-        print(f"Applied {self._discount}% discount. Saved ${discount_amount:.2f}. New total: ${self.total:.2f}")
+        # Requirement: prints success message with updated total
+        print(f"Success! Discount applied. New total is {self.total}")
 
     def void_last_transaction(self):
-        """Reverses the last action taken on the cash register."""
+        """
+        Subtracts the last item from the total.
+        Returns the total to 0.0 if all items have been removed.
+        """
         if not self.previous_transactions:
             print("There is no transaction to void.")
             return
 
-        # Pop the last transaction off the stack
         last_tx = self.previous_transactions.pop()
 
         if last_tx["action"] == "add":
-            # Reverse item additions
+            # Requirement: subtracts the last item from the total
             self.total -= last_tx["cost_added"]
+            
+            # Remove from items list
             for _ in range(last_tx["quantity"]):
-                if last_tx["item"] in self.items:
-                    self.items.remove(last_tx["item"])
-            print(f"Voided: Added {last_tx['quantity']}x {last_tx['item']}. Total is now ${self.total:.2f}")
+                if last_tx["title"] in self.items:
+                    self.items.remove(last_tx["title"])
             
         elif last_tx["action"] == "discount":
-            # Reverse discount application
             self.total += last_tx["amount_saved"]
-            print(f"Voided: Discount application. Total reverted back to ${self.total:.2f}")
 
-# --- Sample Test Drive ---
-if __name__ == "__main__":
-    # Initialize register with a 20% default discount capacity
-    register = CashRegister(20)
-    
-    # 1. Add some items
-    register.add_item("Apple", 0.99, 3)
-    register.add_item("Milk", 3.49, 1)
-    print(f"Items: {register.items}")
-    print(f"Subtotal: ${register.total:.2f}\n")
-    
-    # 2. Void the last transaction (Milk)
-    register.void_last_transaction()
-    print(f"Items after void: {register.items}\n")
-    
-    # 3. Apply the discount
-    register.apply_discount()
-    
-    # 4. Voiding the discount application
-    register.void_last_transaction()
+        # Requirement: returns the total to 0.0 if all items have been removed
+        if not self.items:
+            self.total = 0.0
+
+    # Requirement: returns an array containing all items that have been added
+    def get_items(self):
+        return self.items
